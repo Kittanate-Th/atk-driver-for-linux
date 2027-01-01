@@ -1,0 +1,1 @@
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="373b", ATTRS{idProduct}=="120a", TAG+="uaccess"
