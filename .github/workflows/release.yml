@@ -1,0 +1,24 @@
+name: Publish Ubuntu package
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          deb="atk-hub-desktop_${version}_amd64.deb"
+          curl -fL https://github.com/electron/electron/releases/download/v45.8.3/electron-v45.8.3-linux-x64.zip -o electron.zip
+          bash build.sh electron.zip "$deb"
+          dpkg-deb --info "$deb"
+          sha256sum "$deb" > SHA256SUMS
+          gh release create "v$version" "$deb" SHA256SUMS --verify-tag --title "ATK HUB Desktop $version for Ubuntu" --notes "Unofficial online client for ATK A9 Air (373b:120a). See README for installation."
