@@ -1,40 +1,72 @@
-const {app,BrowserWindow,dialog,session} = require('electron')
-const origin = 'https://hub.atk.pro'
-const trusted = url => {try{return new URL(url).origin === origin}catch{return false}}
-const mouse = d => d && d.vendorId === 0x373b && d.productId === 0x120a
-let win, allowed = false
+const { app, BrowserWindow, dialog, session } = require('electron')
+const { readFileSync } = require('node:fs')
+const path = require('node:path')
+const models = require('./devices.json')
+
+// HTTPS gives WebHID a secure origin. No server or socket is used.
+const origin = 'https://atk-offline.invalid'
+const start = origin + '/mouse/index.html'
+const files = new Map([
+  ['/mouse/index.html', 'text/html; charset=utf-8'],
+  ['/ui.css', 'text/css'],
+  ['/controls.js', 'text/javascript'],
+  ['/assets/mouse.webp', 'image/webp']
+])
+const usbId = d => [d.vendorId, d.productId].map(n => n.toString(16).padStart(4, '0')).join(':')
+const local = url => url === start || url === start + '?demo=1'
+let win
 app.enableSandbox()
+app.commandLine.appendSwitch('disable-background-networking')
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
- app.on('second-instance',()=>{if(win){win.restore();win.focus()}})
- app.whenReady().then(()=>{
-  const s = session.defaultSession
-  s.setPermissionCheckHandler((wc,p,o)=>p==='hid' && trusted(o) && wc===win?.webContents)
-  s.setPermissionRequestHandler((wc,p,cb)=>cb(false))
-  s.setDevicePermissionHandler(d=>allowed && d.deviceType==='hid' && trusted(d.origin) && mouse(d.device))
-  s.on('select-hid-device',(event,details,cb)=>{
-   event.preventDefault()
-   if(!win || details.frame!==win.webContents.mainFrame || !trusted(details.frame.url)) return cb()
-   const device=details.deviceList.find(mouse)
-   if(!device){
-    dialog.showMessageBox(win,{message:'ไม่พบ ATK A9 Air (373b:120a)',detail:'ลองถอดแล้วเสียบ USB ใหม่ ตรวจสอบรหัสด้วย lsusb แล้วลองอีกครั้ง'})
-    return cb()
-   }
-   if(!allowed) allowed=dialog.showMessageBoxSync(win,{message:'อนุญาตให้ hub.atk.pro ตั้งค่า ATK A9 Air (373b:120a) จนกว่าจะปิดแอปหรือไม่?',buttons:['อนุญาต','ยกเลิก'],defaultId:1,cancelId:1})===0
-   cb(allowed ? device.deviceId : undefined)
+  app.on('second-instance', () => {
+    if (win?.isMinimized()) win.restore()
+    win?.focus()
   })
-  win=new BrowserWindow({width:1280,height:840,title:'ATK HUB Desktop',icon:'/usr/share/pixmaps/atk-hub-desktop.png',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true}})
-  win.removeMenu()
-  win.on('closed',()=>{win=null;app.quit()})
-  const w=win.webContents
-  w.setWindowOpenHandler(()=>({action:'deny'}))
-  for(const name of ['will-navigate','will-redirect']) w.on(name,(e,url)=>{if(!trusted(url)) e.preventDefault()})
-  w.setUserAgent(w.getUserAgent().replace(/atk-hub-desktop\/\S+ /i,'').replace(/ Electron\/\S+/,''))
-  async function load(){
-   try{await win.loadURL(origin)}
-   catch(e){if(win && dialog.showMessageBoxSync(win,{message:'เปิด ATK HUB ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต',detail:e.message,buttons:['ลองอีกครั้ง','ปิด'],cancelId:1})===0) load()
-   else app.quit()}
-  }
-  load()
- })
+  app.whenReady().then(() => {
+    const s = session.fromPartition('persist:offline-v2')
+    s.protocol.handle('https', request => {
+      const url = new URL(request.url)
+      const mime = files.get(url.pathname)
+      if (url.origin !== origin || !mime) return new Response(null, { status: 403 })
+      return new Response(readFileSync(path.join(__dirname, 'offline', url.pathname)), {
+        headers: { 'Content-Type': mime, 'Cache-Control': 'no-store' }
+      })
+    })
+    s.webRequest.onBeforeRequest((details, done) => {
+      done({ cancel: !details.url.startsWith(origin + '/') && !details.url.startsWith('blob:' + origin + '/') })
+    })
+    s.setPermissionCheckHandler((wc, permission, requestingOrigin) =>
+      wc === win?.webContents && permission === 'hid' && (requestingOrigin === origin || requestingOrigin === origin + '/') && wc.getURL() === start)
+    s.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+    // Let Electron remember the explicitly selected HID device only in this session.
+    s.on('select-hid-device', (event, details, callback) => {
+      event.preventDefault()
+      if (!win || details.frame !== win.webContents.mainFrame || details.frame.url !== start) return callback()
+      const devices = details.deviceList.filter(d => models[usbId(d)])
+      if (!devices.length) {
+        dialog.showMessageBox(win, { message: 'No compatible mouse found',
+          detail: 'Reconnect the USB receiver or cable, close other mouse tools and check your USB ID in devices.json.' })
+        return callback()
+      }
+      const index = dialog.showMessageBoxSync(win, {
+        message: 'Which mouse should ATK HUB configure?',
+        detail: 'Settings can be written directly to the selected device.',
+        buttons: ['Cancel', ...devices.map(d => models[usbId(d)] + ' (' + usbId(d) + ')')],
+        cancelId: 0, defaultId: 0
+      })
+      callback(devices[index - 1]?.deviceId)
+    })
+    win = new BrowserWindow({
+      width: 1280, height: 840, title: 'ATK HUB Desktop',
+      icon: '/usr/share/pixmaps/atk-hub-desktop.png',
+      webPreferences: { session: s, nodeIntegration: false, contextIsolation: true, sandbox: true }
+    })
+    win.removeMenu()
+    win.on('closed', () => { win = null; app.quit() })
+    const w = win.webContents
+    w.setWindowOpenHandler(() => ({ action: 'deny' }))
+    w.on('will-navigate', (event, url) => { if (!local(url)) event.preventDefault() })
+    win.loadURL(start)
+  })
 }

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=ATK HUB Desktop
-Comment=Unofficial online client for ATK A9 Air
+Comment=Offline mouse settings powered by OpenATK
 Exec=/opt/atk-hub/atk-hub-desktop
 Icon=atk-hub-desktop
 Terminal=false

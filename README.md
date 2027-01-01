@@ -1,47 +1,65 @@
 <h1 align="center">ATK HUB Desktop for Ubuntu</h1>
 
 <p align="center">
-  Configure your <strong>ATK A9 Air</strong> in a dedicated desktop window.<br>
-  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v1.0.0/atk-hub-desktop_1.0.0_amd64.deb"><strong>Download v1.0.0 (.deb)</strong></a> ·
+  Configure compatible ATK mice offline on Ubuntu. No browser or account required.<br>
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v2.0.0/atk-hub-desktop_2.0.0_amd64.deb"><strong>Download v2.0.0 (.deb)</strong></a> ·
   <a href="#install">Install</a> ·
-  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v1.0.0">Checksums &amp; release notes</a>
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v2.0.0">Checksums &amp; release notes</a>
 </p>
 
-<p align="center">
-  <a href="docs/device.png"><img src="docs/device.png" width="760" alt="ATK HUB showing a connected ATK A9 Air with 65% battery"></a>
-</p>
+[![Offline sensitivity and polling controls using a simulated mouse](docs/offline-demo.png)](docs/offline-demo.png)
 
-| DPI presets | Macro editor |
-|:---:|:---:|
-| [![Four sensitivity levels from 400 to 1600 DPI](docs/dpi.png)](docs/dpi.png) | [![M1 macro editor with recording and input controls](docs/macros.png)](docs/macros.png) |
-| Set sensitivity levels and adjust each axis. | Record a sequence or insert mouse and keyboard actions. |
+**Version 2 replaces the online ATK interface** with a local mouse configurator powered by [OpenATK](https://github.com/SunnybeeXD/OpenATK). The screenshot shows demo mode. Try it without a mouse using **Try a simulated mouse**.
 
-This unofficial Electron client loads [ATK HUB](https://hub.atk.pro/) and includes a USB access rule for the active desktop user. Select any screenshot to open it at full size.
+## Compatibility
+
+Check your wired mouse or 2.4 GHz receiver with `lsusb`. Look up the exact **vendor:product** pair in [devices.json](devices.json). Wired and receiver IDs can differ.
+
+| Example | Candidate USB ID |
+| --- | --- |
+| ATK A9 Air | `373b:120a` |
+| ATK A9 Mini + | `373b:1251`, `373b:1269`, `373b:128e` |
+| ATK F1 Ultimate 2.0 | `373b:11e4` |
+| ATK X1 Ultra Max 2.0 | `373b:11ec` |
+| ATK Dragonfly F1 Pro | `3554:f502` |
+
+The 318 entries include receivers and variants. They are candidates derived from OpenATK's mouse registry, with legacy F-series hexadecimal IDs mapped to vendor 3554 and the rest to 373b. The app also filters for COMPX or BITMOUSE HID collections. This build was tested with a simulated device, not physical mice. Firmware, button mappings and available controls vary. Bluetooth, cloud services and firmware updates are unsupported.
 
 ## Install
 
-Target system: Ubuntu 26.04 LTS on x86-64. An internet connection is required. Connect the receiver or cable and run `lsusb -d 373b:120a`. Only this USB ID is supported. Bluetooth is unsupported.
-
-Download the DEB and SHA256SUMS from the release into the same directory. Run these commands there.
+Target: Ubuntu 26.04 LTS on AMD64. Download the DEB and SHA256SUMS from the same release into one folder. APT may need internet to install missing system libraries. The installed configurator works offline.
 
 ```bash
 sha256sum -c SHA256SUMS &&
-sudo apt install ./atk-hub-desktop_1.0.0_amd64.deb
+sudo apt install ./atk-hub-desktop_2.0.0_amd64.deb
 sudo udevadm control --reload-rules
 ```
 
-Reconnect the USB device. Open **ATK HUB Desktop → Add Device** and approve access. Select your mouse to see DPI, button mapping and macro options. Available controls depend on firmware and the live ATK service.
+Quit other mouse tools and reconnect USB. Open **ATK HUB Desktop → Connect mouse**, then select your device. Changes can persist immediately on the mouse. Record existing settings before editing. Stop if the detected model looks wrong.
 
 <details>
-<summary>What should I see before connecting the mouse?</summary>
+<summary>Offline connection screen</summary>
 
-![ATK HUB waiting for a USB device with the Add Device button visible](docs/home.png)
+![Connect a mouse or start the demo](docs/connect.png)
+
+</details>
+
+<details>
+<summary>Earlier online version (v1.0.0) and screenshots</summary>
+
+[Previous release](https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v1.0.0) uses the ATK web service and is restricted to the A9 Air. Both versions use the same package name.
+
+![A9 Air in the previous online client](docs/device.png)
+
+| DPI presets | Macro editor |
+| --- | --- |
+| ![DPI](docs/dpi.png) | ![Macros](docs/macros.png) |
 
 </details>
 
 ## Permissions and removal
 
-Linux can move the pointer while denying raw HID access. The bundled udev rule grants the local active user access to matching hidraw nodes, including from other programs running as that user. The client limits device access to hub.atk.pro and the matching USB ID. Quit the app to end its session. Run it as your normal user.
+The package grants the active local user access to hidraw nodes matching the listed USB IDs. Other programs under that user also get this access. The sandboxed app serves bundled files at an internal HTTPS origin intercepted by Electron. It opens no local web server. Run it as your normal user.
 
 ```bash
 sudo apt remove atk-hub-desktop
@@ -56,9 +74,9 @@ From the repository root on Ubuntu with curl, unzip and dpkg installed, run
 
 ```bash
 curl -fL https://github.com/electron/electron/releases/download/v45.8.3/electron-v45.8.3-linux-x64.zip -o electron.zip
-bash build.sh electron.zip atk-hub-desktop_1.0.0_amd64.deb
+bash build.sh electron.zip atk-hub-desktop_2.0.0_amd64.deb
 ```
 
-The build checks the Electron archive against a pinned SHA-256 digest. The package includes Electron's sandbox helper and license notices. ATK owns its service and branding. This project is independent of ATK.
+The build checks the Electron archive against a pinned SHA-256 digest. The package includes Electron's sandbox helper and license notices. The bundled mouse page, style, controls, registry and image are adapted from [OpenATK at 3da94ba](https://github.com/SunnybeeXD/OpenATK/tree/3da94baf55f0bd09b9653fb8bf398008f76ad183) under its [MIT license](offline/LICENSE). Remote fonts, skins and unrelated device pages are omitted. Run `node test.js` to check registry and rule consistency. This project is independent of ATK.
 
 [Report a problem](https://github.com/Kittanate-Th/atk-driver-for-linux/issues) with your Ubuntu version, USB ID and connection type.
