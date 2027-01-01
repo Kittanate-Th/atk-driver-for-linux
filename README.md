@@ -2,9 +2,9 @@
 
 <p align="center">
   Choose ATK HUB online or OpenATK offline in one Ubuntu application.<br>
-  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v2.1.0/atk-hub-desktop_2.1.0_amd64.deb"><strong>Download v2.1.0 (.deb)</strong></a> ·
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v2.1.1/atk-hub-desktop_2.1.1_amd64.deb"><strong>Download v2.1.1 (.deb)</strong></a> ·
   <a href="#install">Install</a> ·
-  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v2.1.0">Checksums &amp; release notes</a>
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v2.1.1">Checksums &amp; release notes</a>
 </p>
 
 ## Choose a mode
@@ -17,6 +17,14 @@ Open the **Mode** menu in the application window. Online opens on first launch, 
 | Loads [ATK HUB](https://hub.atk.pro/) over the internet. Choose **Add Device**. | Runs the bundled [OpenATK](https://github.com/SunnybeeXD/OpenATK) controls locally. Choose **Connect mouse** or try the simulator. |
 
 Save edits and wait for device operations to finish before switching. Switching closes the previous window. Each mode has separate browser storage and USB authorization. Device settings written to the mouse can carry over. If ATK HUB fails to load, select **Use Offline** or press **Ctrl+2**.
+
+## Missing macros after upgrading
+
+Online mode in **2.1.0** used temporary browser storage. Before closing an existing session, export any visible settings if available. Avoid resetting the device or overwriting an empty profile.
+
+**2.1.1** uses the original v1 desktop profile again. Saved site data can reappear if it is still on disk. Select the same device, connection type, account and configuration slot. Also check Chrome if you originally created your macros there. Offline mode has its own storage.
+
+The update cannot reconstruct temporary data after 2.1.0 exits. Persistent browser storage only retains data the site actually saves. Keep separate backups of important macros.
 
 ## Compatibility
 
@@ -48,7 +56,7 @@ Target: Ubuntu 26.04 LTS on AMD64. Download the DEB and SHA256SUMS from the same
 
 ```bash
 sha256sum -c SHA256SUMS &&
-sudo apt install ./atk-hub-desktop_2.1.0_amd64.deb
+sudo apt install ./atk-hub-desktop_2.1.1_amd64.deb
 sudo udevadm control --reload-rules
 ```
 
@@ -91,7 +99,7 @@ From the repository root on Ubuntu with curl, unzip and dpkg installed, run
 
 ```bash
 curl -fL https://github.com/electron/electron/releases/download/v45.8.3/electron-v45.8.3-linux-x64.zip -o electron.zip
-bash build.sh electron.zip atk-hub-desktop_2.1.0_amd64.deb
+bash build.sh electron.zip atk-hub-desktop_2.1.1_amd64.deb
 ```
 
 The build checks the Electron archive against a pinned SHA-256 digest. The package includes Electron's sandbox helper and license notices. The bundled mouse page, style, controls, registry and image are adapted from [OpenATK at 3da94ba](https://github.com/SunnybeeXD/OpenATK/tree/3da94baf55f0bd09b9653fb8bf398008f76ad183) under its [MIT license](offline/LICENSE). Remote fonts, skins and unrelated device pages are omitted. Run `node test.js` to check registry and rule consistency. This project is independent of ATK.

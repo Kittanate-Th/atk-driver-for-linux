@@ -23,4 +23,4 @@ jobs:
           bash build.sh electron.zip "$deb"
           dpkg-deb --info "$deb"
           sha256sum "$deb" > SHA256SUMS
-          gh release create "v$version" "$deb" SHA256SUMS --verify-tag --title "ATK HUB Desktop $version for Ubuntu" --notes "Choose Online (ATK HUB, Ctrl+1) or Offline (OpenATK, Ctrl+2) from the Mode menu. Online opens by default. The app remembers your last selection."
+          gh release create "v$version" "$deb" SHA256SUMS --verify-tag --title "ATK HUB Desktop $version for Ubuntu" --notes "Fix Online profile persistence by reusing the v1 disk-backed session. Offline storage stays separate. Data lost on exit from v2.1.0 cannot be reconstructed by this update."

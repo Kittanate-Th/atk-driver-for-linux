@@ -28,8 +28,13 @@ else {
   })
   app.whenReady().then(() => {
     const offline = session.fromPartition('persist:offline-v2')
-    const online = session.fromPartition('online')
+    // Reuse v1's disk-backed profile. An unprefixed partition loses all site data on exit.
+    const online = session.defaultSession
     online.webRequest.onBeforeRequest((_details, done) => done({ cancel: mode !== 'Online' }))
+    app.on('before-quit', () => {
+      online.flushStorageData()
+      offline.flushStorageData()
+    })
     configureOffline(offline)
     configureHid(offline, origin, url => url === start)
     configureHid(online, onlineOrigin, onlinePage)
@@ -47,6 +52,7 @@ else {
       })
       win = current
       if (previous?.isMaximized()) current.maximize()
+      previous?.webContents.session.flushStorageData()
       previous?.destroy()
       current.on('closed', () => {
         if (win === current) { win = null; app.quit() }
