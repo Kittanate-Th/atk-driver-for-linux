@@ -1,10 +1,22 @@
-# ATK HUB Desktop for Ubuntu
+<h1 align="center">ATK HUB Desktop for Ubuntu</h1>
 
-Configure the **ATK A9 Air** from your Ubuntu application menu. This unofficial Electron client loads [ATK HUB](https://hub.atk.pro/) in a dedicated window and includes a USB access rule for the active desktop user.
+<p align="center">
+  Configure your <strong>ATK A9 Air</strong> in a dedicated desktop window.<br>
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v1.0.0/atk-hub-desktop_1.0.0_amd64.deb"><strong>Download v1.0.0 (.deb)</strong></a> ·
+  <a href="#install">Install</a> ·
+  <a href="https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v1.0.0">Checksums &amp; release notes</a>
+</p>
 
-**[Download v1.0.0 for AMD64](https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v1.0.0/atk-hub-desktop_1.0.0_amd64.deb)** · [Checksums and release notes](https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v1.0.0)
+<p align="center">
+  <a href="docs/device.png"><img src="docs/device.png" width="760" alt="ATK HUB showing a connected ATK A9 Air with 65% battery"></a>
+</p>
 
-![ATK HUB Desktop waiting for a USB device with the Add Device button visible](docs/home.png)
+| DPI presets | Macro editor |
+|:---:|:---:|
+| [![Four sensitivity levels from 400 to 1600 DPI](docs/dpi.png)](docs/dpi.png) | [![M1 macro editor with recording and input controls](docs/macros.png)](docs/macros.png) |
+| Set sensitivity levels and adjust each axis. | Record a sequence or insert mouse and keyboard actions. |
+
+This unofficial Electron client loads [ATK HUB](https://hub.atk.pro/) and includes a USB access rule for the active desktop user. Select any screenshot to open it at full size.
 
 ## Install
 
@@ -19,6 +31,13 @@ sudo udevadm control --reload-rules
 ```
 
 Reconnect the USB device. Open **ATK HUB Desktop → Add Device** and approve access. Select your mouse to see DPI, button mapping and macro options. Available controls depend on firmware and the live ATK service.
+
+<details>
+<summary>What should I see before connecting the mouse?</summary>
+
+![ATK HUB waiting for a USB device with the Add Device button visible](docs/home.png)
+
+</details>
 
 ## Permissions and removal
 
