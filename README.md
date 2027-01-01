@@ -20,6 +20,8 @@ Save edits and wait for device operations to finish before switching. Switching 
 
 ## Missing macros after upgrading
 
+> An ATK A9 Air user confirmed that their missing macro profile reappeared in Online mode after upgrading to v2.1.1.
+
 Online mode in **2.1.0** used temporary browser storage. Before closing an existing session, export any visible settings if available. Avoid resetting the device or overwriting an empty profile.
 
 **2.1.1** uses the original v1 desktop profile again. Saved site data can reappear if it is still on disk. Select the same device, connection type, account and configuration slot. Also check Chrome if you originally created your macros there. Offline mode has its own storage.
