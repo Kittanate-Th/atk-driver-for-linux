@@ -37,8 +37,8 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&parent!==
   <div class="reelcap" id="heroCap"></div>
   <div class="kicker">ATK HUB Desktop · Offline</div>
   <h2>Tune your ATK mouse offline</h2>
-  <p>Plug in the dongle or cable, then connect. Close ATK HUB first if it's running,
-     since only one program can talk to the mouse at a time.</p>
+  <p>For wireless use, unplug the cable, switch the mouse to 2.4 GHz and wake it.
+     Select the USB dongle in Connect mouse, even if you already approved the cable.</p>
   <button class="btn" id="connect2">Connect mouse</button>
   <p class="alt"><a href="?demo=1">Try a simulated mouse</a></p>
   <p class="fine">Independent project · Powered by OpenATK</p>
@@ -2766,7 +2766,7 @@ async function connect(){
     [picked] = await navigator.hid.requestDevice({ filters: MOUSE_FILTERS });
   } catch (e){ toast(e.message, 1); return; }
   if (!picked) return;
-  await attach(picked);
+  await openMouse(picked);
 }
 
 /* The browser remembers a granted device per origin, so a reload can pick it
@@ -2790,18 +2790,41 @@ function remember(patch){
   } catch {}
 }
 
-async function autoConnect(){
-  if (DEMO || IS_MOBILE || !('hid' in navigator)) return;
+let opening = false, reconnectTimer;
+async function openMouse(device){
+  if (opening || DEMO || !device) return;
+  opening = true;
   try {
-    const want = new URLSearchParams(location.search).get('d');
-    const all = (await navigator.hid.getDevices()).filter(isOurMouse);
-    const known = all.find(d => devId(d) === want) ?? all[0];
-    if (known) await attach(known);
-  } catch {}
+    await attach(device);
+  } catch (err) {
+    const message = 'Could not open ' + devId(device) + '. Replug USB and check hidraw permissions. ' + err.message;
+    $('#status').textContent = message;
+    toast(message, 1);
+  } finally { opening = false; }
+}
+
+async function autoConnect(){
+  if (DEMO || IS_MOBILE || !navigator.hid || drv || opening) return;
+  try {
+    const known = (await navigator.hid.getDevices()).filter(isOurMouse);
+    if (drv || opening) return;
+    if (known.length === 1) await openMouse(known[0]);
+    else if (known.length > 1) $('#status').textContent = 'Choose a mouse or receiver with Connect';
+  } catch (err) { toast(err.message, 1); }
+}
+
+function reconnect(){
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(autoConnect, 400);
 }
 
 async function attach(picked){
   if (!picked.opened) await picked.open();
+  if (drv && drv.device !== picked) {
+    const previous = drv.device;
+    disconnected();
+    if (previous.opened) await previous.close().catch(() => {});
+  }
 
   const pidKey = picked.productId.toString(16).padStart(4,'0');
   const entry  = REGISTRY.pids[pidKey];
@@ -2834,7 +2857,7 @@ async function attach(picked){
   $('#status').innerHTML = '<b>Connected</b>';
   if (entry) setDevName(entry[0]); else $('#devName').textContent = `ATK device 0x${pidKey}`;
   if (!flags.includes('r')) remember({ name: $('#devName').textContent });
-  await refresh();
+  refresh();
   clearInterval(battTimer);
   battTimer = setInterval(pollBattery, 30000);
 }
@@ -2870,6 +2893,8 @@ async function pollBattery(force){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollBattery(); });
 
 function disconnected(){
+  drv.device.oninputreport = null;
+  drv.t.onPush = null;
   drv = null;
   clearInterval(battTimer);
   clearTimeout(pushTimer);
@@ -2922,7 +2947,14 @@ function disconnected(){
 }
 
 navigator.hid?.addEventListener('disconnect', e => {
-  if (drv && e.device === drv.device) disconnected();
+  if (drv && e.device === drv.device) {
+    disconnected();
+    $('#status').textContent = 'For wireless use, choose the 2.4 GHz dongle with Connect';
+    reconnect();
+  }
+});
+navigator.hid?.addEventListener('connect', e => {
+  if (!DEMO && !drv && isOurMouse(e.device)) reconnect();
 });
 
 function makeDemoMouse(){
@@ -3307,7 +3339,9 @@ $('#shareApply').onclick = async () => {
 };
 
 async function readAll(){
-  const s = await drv.readState();
+  const current = drv;
+  const s = await current.readState();
+  if (current !== drv) return;
   lastS = s;
   const info = s.info;
 
@@ -3358,10 +3392,10 @@ async function readAll(){
   const asleep = !DEMO && s.battery == null && s.rateHz == null && !s.cidMid;
   clearTimeout(wakeTimer);
   $('#status').className = 'status';
-  const conn = s.conn ?? (drv instanceof CompxDriver ? 'Wireless' : null);
+  const conn = s.conn ?? (drv.isReceiver ? 'Wireless' : 'USB');
   $('#status').innerHTML = DEMO ? '<b>Demo</b> · simulated' : asleep ? '<b>No mouse responding</b> · it may be asleep, out of range or not paired to this receiver. Move it or press a button' : '<b>Connected</b>' + (conn ? ` · ${conn.toLowerCase()}` : '');
   if (asleep && drv) wakeTimer = setTimeout(refresh, 4000);
-  $('#sConn').textContent = s.conn ?? (drv instanceof CompxDriver ? 'Wireless' : '—');
+  $('#sConn').textContent = conn;
 
   $('#sRate').textContent = s.rateHz ? (s.rateHz >= 1000 ? `${s.rateHz/1000}K` : s.rateHz) : '—';
   if (s.rateHz){ mark('#segRate', s.rateHz); info.push(['Polling rate', s.rateHz + ' Hz']); }

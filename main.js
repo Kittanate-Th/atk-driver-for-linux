@@ -52,7 +52,7 @@ else {
       const index = dialog.showMessageBoxSync(win, {
         message: 'Which mouse should ATK HUB configure?',
         detail: 'Settings can be written directly to the selected device.',
-        buttons: ['Cancel', ...devices.map(d => models[usbId(d)] + ' (' + usbId(d) + ')')],
+        buttons: ['Cancel', ...devices.map(d => (usbId(d) === '373b:11d9' ? '2.4 GHz receiver · 8K dongle-L' : models[usbId(d)]) + ' (' + usbId(d) + ')')],
         cancelId: 0, defaultId: 0
       })
       callback(devices[index - 1]?.deviceId)
