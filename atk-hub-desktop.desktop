@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=ATK HUB Desktop
-Comment=Offline mouse settings powered by OpenATK
+Comment=Choose ATK HUB online or OpenATK offline
 Exec=/opt/atk-hub/atk-hub-desktop
 Icon=atk-hub-desktop
 Terminal=false
