@@ -4,7 +4,7 @@ Configure the **ATK A9 Air** from your Ubuntu application menu. This unofficial 
 
 **[Download v1.0.0 for AMD64](https://github.com/Kittanate-Th/atk-driver-for-linux/releases/download/v1.0.0/atk-hub-desktop_1.0.0_amd64.deb)** · [Checksums and release notes](https://github.com/Kittanate-Th/atk-driver-for-linux/releases/tag/v1.0.0)
 
-<img src="atk-hub-desktop.png" width="96" alt="ATK HUB Desktop icon">
+![ATK HUB Desktop waiting for a USB device with the Add Device button visible](docs/home.png)
 
 ## Install
 
